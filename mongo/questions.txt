@@ -1,0 +1,29 @@
+Q1. How many reports in the dataset are marked as "serious"?
+    (Demonstrates: basic filtering + counting)
+
+Q2. Which reports involve the drug IBUPROFEN?
+    (Demonstrates: filtering on a nested array field)
+
+Q3. What are the 10 most commonly reported adverse reactions across all reports?
+    (Demonstrates: $unwind on array, $group, $sort, $limit in aggregation pipeline)
+
+Q4. How many adverse event reports were submitted from each country?
+    (Demonstrates: $group aggregation on a nested field)
+
+Q5. Find all reports where the patient is female and over the age of 60.
+    (Demonstrates: multi-condition filtering with $and / implicit AND)
+
+Q6. Among reports involving patient death, what are the most frequently implicated drugs?
+    (Demonstrates: filtering + $unwind + $group on nested array)
+
+Q7. What are all the distinct drug administration routes present in the dataset?
+    (Demonstrates: distinct())
+
+Q8. What is the average patient age grouped by sex?
+    (Demonstrates: $group with $avg on a nested numeric field)
+
+Q9. Which reports contain more than 3 distinct reactions?
+    (Demonstrates: $expr + $size on a nested array)
+
+Q10. How many adverse event reports were received per year?
+    (Demonstrates: string manipulation with $substr + $group to extract year from date string)

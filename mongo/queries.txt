@@ -1,0 +1,427 @@
+Q1. How many reports in the dataset are marked as "serious"?
+----------------------------------------------------------
+db.adverse_events.countDocuments({ serious: "1" })
+
+OUTPUT:
+454
+
+
+Q2. Which reports involve the drug IBUPROFEN? (show first 3)
+----------------------------------------------------------
+db.adverse_events.find(
+  { "patient.drug.medicinalproduct": "IBUPROFEN" },
+  { safetyreportid: 1, "patient.drug.medicinalproduct": 1, receivedate: 1 }
+).limit(3)
+
+
+OUTPUT:
+[
+  {
+    _id: ObjectId('699d209add8a4686276cbbde'),
+    safetyreportid: '10003301',
+    receivedate: '20140228',
+    patient: { drug: [ { medicinalproduct: 'IBUPROFEN' } ] }
+  },
+  {
+    _id: ObjectId('699d209add8a4686276cbbfc'),
+    safetyreportid: '10003319',
+    receivedate: '20140312',
+    patient: {
+      drug: [
+        { medicinalproduct: 'BENLYSTA' },
+        { medicinalproduct: 'PLAQUENIL' },
+        { medicinalproduct: 'FOLTX' },
+        { medicinalproduct: 'CYMBALTA' },
+        { medicinalproduct: 'XANAX' },
+        { medicinalproduct: 'PERCOCET' },
+        { medicinalproduct: 'NEXIUM' },
+        { medicinalproduct: 'SUMATRIPTAN' },
+        { medicinalproduct: 'METHOTREXATE' },
+        { medicinalproduct: 'IBUPROFEN' }
+      ]
+    }
+  },
+  {
+    _id: ObjectId('699d209add8a4686276cbe2c'),
+    safetyreportid: '10003865',
+    receivedate: '20140312',
+    patient: {
+      drug: [
+        { medicinalproduct: 'YAZ' },
+        { medicinalproduct: 'GIANVI' },
+        { medicinalproduct: 'TUSSIONEX' },
+        { medicinalproduct: 'IBUPROFEN' },
+        { medicinalproduct: 'TYLENOL [PARACETAMOL]' },
+        { medicinalproduct: 'TORADOL' },
+        { medicinalproduct: 'MORPHINE' },
+        { medicinalproduct: 'DIAMOX' },
+        { medicinalproduct: 'FLEXERIL' },
+        { medicinalproduct: 'FIORICET' }
+      ]
+    }
+  }
+]
+
+
+Q3. What are the 10 most commonly reported adverse reactions?
+----------------------------------------------------------
+db.adverse_events.aggregate([
+  { $unwind: "$patient.reaction" },
+  { $group: { _id: "$patient.reaction.reactionmeddrapt", count: { $sum: 1 } } },
+  { $sort: { count: -1 } },
+  { $limit: 10 }
+])
+
+
+OUTPUT:
+[
+  { _id: 'Dyspnoea', count: 57 },
+  { _id: 'Drug ineffective', count: 49 },
+  { _id: 'Headache', count: 48 },
+  { _id: 'Fatigue', count: 43 },
+  { _id: 'Diarrhoea', count: 36 },
+  { _id: 'Pain', count: 36 },
+  { _id: 'Death', count: 36 },
+  { _id: 'Dizziness', count: 34 },
+  { _id: 'Overdose', count: 33 },
+  { _id: 'Nausea', count: 32 }
+]
+
+
+Q4. How many reports were submitted from each country? (top 10)
+----------------------------------------------------------
+db.adverse_events.aggregate([
+  { $group: {
+      _id: "$primarysource.reportercountry",
+      reportCount: { $sum: 1 }
+  }},
+  { $sort: { reportCount: -1 } },
+  { $limit: 10 }
+])
+
+
+OUTPUT:
+[
+  { _id: 'US', reportCount: 731 },
+  { _id: 'COUNTRY NOT SPECIFIED', reportCount: 85 },
+  { _id: 'GB', reportCount: 26 },
+  { _id: 'IT', reportCount: 25 },
+  { _id: 'FR', reportCount: 23 },
+  { _id: 'DE', reportCount: 18 },
+  { _id: 'JP', reportCount: 16 },
+  { _id: 'CN', reportCount: 13 },
+  { _id: 'CA', reportCount: 9 },
+  { _id: 'NL', reportCount: 6 }
+]
+
+
+Q5. Find reports where the patient is female (sex=2) and over age 60.
+----------------------------------------------------------
+db.adverse_events.find(
+  {
+    "patient.patientsex": "2",
+    "patient.patientonsetage": { $gt: "60" }
+  },
+  { safetyreportid: 1, "patient.patientsex": 1, "patient.patientonsetage": 1 }
+).limit(5)
+
+OUTPUT:
+[
+  {
+    _id: ObjectId('699d209add8a4686276cbbd0'),
+    safetyreportid: '10003300',
+    patient: { patientonsetage: '77', patientsex: '2' }
+  },
+  {
+    _id: ObjectId('699d209add8a4686276cbbd2'),
+    safetyreportid: '10003306',
+    patient: { patientonsetage: '68', patientsex: '2' }
+  },
+  {
+    _id: ObjectId('699d209add8a4686276cbbd5'),
+    safetyreportid: '10003311',
+    patient: { patientonsetage: '76', patientsex: '2' }
+  },
+  {
+    _id: ObjectId('699d209add8a4686276cbbd7'),
+    safetyreportid: '10003313',
+    patient: { patientonsetage: '81', patientsex: '2' }
+  },
+  {
+    _id: ObjectId('699d209add8a4686276cbbd8'),
+    safetyreportid: '10003316',
+    patient: { patientonsetage: '73', patientsex: '2' }
+  }
+]
+
+
+Q6. Among death reports, what are the most frequently implicated drugs? (top 10)
+----------------------------------------------------------
+db.adverse_events.aggregate([
+  { $match: { seriousnessdeath: "1" } },
+  { $unwind: "$patient.drug" },
+  { $group: {
+      _id: "$patient.drug.medicinalproduct",
+      deathReports: { $sum: 1 }
+  }},
+  { $sort: { deathReports: -1 } },
+  { $limit: 10 }
+])
+
+OUTPUT:
+[
+  { _id: 'HOLOXAN', deathReports: 13 },
+  { _id: 'UROMITEXAN', deathReports: 13 },
+  { _id: 'RITUXIMAB', deathReports: 13 },
+  { _id: 'DIPHENHYDRAMINE', deathReports: 13 },
+  { _id: 'ETOPOSIDE', deathReports: 13 },
+  { _id: 'ACETAMINOPHEN', deathReports: 13 },
+  { _id: 'ACLASTA', deathReports: 12 },
+  { _id: 'GLIVEC', deathReports: 9 },
+  { _id: 'DIANEAL LOW CALCIUM', deathReports: 6 },
+  { _id: 'OMNISCAN', deathReports: 6 }
+]
+
+
+Q7. What are all distinct drug administration routes in the dataset?
+----------------------------------------------------------
+db.adverse_events.distinct("patient.drug.drugadministrationroute")
+
+OUTPUT:
+[
+  '015', '030', '031',
+  '032', '033', '040',
+  '041', '042', '045',
+  '048', '050', '055',
+  '058', '059', '061',
+  '062', '064', '065',
+  '067'
+]
+
+Q8. What is the average patient age grouped by sex?
+----------------------------------------------------------
+db.adverse_events.aggregate([
+  { $match: { "patient.patientonsetage": { $exists: true } } },
+  { $group: {
+      _id: "$patient.patientsex",
+      avgAge: { $avg: { $toDouble: "$patient.patientonsetage" } }
+  }},
+  { $sort: { _id: 1 } }
+])
+
+OUTPUT:
+[
+  { _id: null, avgAge: 81 },
+  { _id: '0', avgAge: 59.53846153846154 },
+  { _id: '1', avgAge: 52.525 },
+  { _id: '2', avgAge: 55.81975308641975 }
+]
+
+
+Q9. Which reports contain more than 3 distinct reactions?
+----------------------------------------------------------
+db.adverse_events.find(
+  { $expr: { $gt: [ { $size: "$patient.reaction" }, 3 ] } },
+  { safetyreportid: 1, "patient.reaction": 1 }
+).limit(5)
+
+
+
+OUTPUT:
+[
+  {
+    _id: ObjectId('699d209add8a4686276cbbd0'),
+    safetyreportid: '10003300',
+    patient: {
+      reaction: [
+        {
+          reactionmeddraversionpt: '17.0',
+          reactionmeddrapt: 'Vomiting'
+        },
+        {
+          reactionmeddraversionpt: '17.0',
+          reactionmeddrapt: 'Diarrhoea'
+        },
+        {
+          reactionmeddraversionpt: '17.0',
+          reactionmeddrapt: 'Arthralgia'
+        },
+        {
+          reactionmeddraversionpt: '17.0',
+          reactionmeddrapt: 'Headache'
+        }
+      ]
+    }
+  },
+  {
+    _id: ObjectId('699d209add8a4686276cbbd8'),
+    safetyreportid: '10003316',
+    patient: {
+      reaction: [
+        {
+          reactionmeddraversionpt: '18.1',
+          reactionmeddrapt: 'Oedema',
+          reactionoutcome: '6'
+        },
+        {
+          reactionmeddraversionpt: '18.1',
+          reactionmeddrapt: 'Fatigue',
+          reactionoutcome: '6'
+        },
+        {
+          reactionmeddraversionpt: '18.1',
+          reactionmeddrapt: 'Dyspnoea exertional',
+          reactionoutcome: '6'
+        },
+        {
+          reactionmeddraversionpt: '18.1',
+          reactionmeddrapt: 'Fluid retention',
+          reactionoutcome: '6'
+        }
+      ]
+    }
+  },
+  {
+    _id: ObjectId('699d209add8a4686276cbbe7'),
+    safetyreportid: '10003327',
+    patient: {
+      reaction: [
+        {
+          reactionmeddraversionpt: '17.0',
+          reactionmeddrapt: 'Respiratory failure',
+          reactionoutcome: '1'
+        },
+        {
+          reactionmeddraversionpt: '17.0',
+          reactionmeddrapt: 'Listeriosis',
+          reactionoutcome: '1'
+        },
+        {
+          reactionmeddraversionpt: '17.0',
+          reactionmeddrapt: 'Pyrexia',
+          reactionoutcome: '1'
+        },
+        {
+          reactionmeddraversionpt: '17.0',
+          reactionmeddrapt: 'Headache',
+          reactionoutcome: '1'
+        },
+        {
+          reactionmeddraversionpt: '17.0',
+          reactionmeddrapt: 'Vomiting',
+          reactionoutcome: '1'
+        },
+        {
+          reactionmeddraversionpt: '17.0',
+          reactionmeddrapt: 'Mental status changes',
+          reactionoutcome: '1'
+        },
+        {
+          reactionmeddraversionpt: '17.0',
+          reactionmeddrapt: 'Meningitis',
+          reactionoutcome: '1'
+        },
+        {
+          reactionmeddraversionpt: '17.0',
+          reactionmeddrapt: 'Pneumonia staphylococcal',
+          reactionoutcome: '1'
+        }
+      ]
+    }
+  },
+  {
+    _id: ObjectId('699d209add8a4686276cbbec'),
+    safetyreportid: '10003331',
+    patient: {
+      reaction: [
+        {
+          reactionmeddraversionpt: '17.0',
+          reactionmeddrapt: 'Chemical poisoning',
+          reactionoutcome: '3'
+        },
+        {
+          reactionmeddraversionpt: '17.0',
+          reactionmeddrapt: 'Neck pain',
+          reactionoutcome: '3'
+        },
+        {
+          reactionmeddraversionpt: '17.0',
+          reactionmeddrapt: 'Back pain',
+          reactionoutcome: '3'
+        },
+        {
+          reactionmeddraversionpt: '17.0',
+          reactionmeddrapt: 'Paraesthesia',
+          reactionoutcome: '3'
+        }
+      ]
+    }
+  },
+  {
+    _id: ObjectId('699d209add8a4686276cbbed'),
+    safetyreportid: '10003328',
+    patient: {
+      reaction: [
+        {
+          reactionmeddraversionpt: '17.0',
+          reactionmeddrapt: 'Type IV hypersensitivity reaction',
+          reactionoutcome: '6'
+        },
+        {
+          reactionmeddraversionpt: '17.0',
+          reactionmeddrapt: 'Skin toxicity',
+          reactionoutcome: '1'
+        },
+        {
+          reactionmeddraversionpt: '17.0',
+          reactionmeddrapt: 'Palmar-plantar erythrodysaesthesia syndrome',
+          reactionoutcome: '1'
+        },
+        {
+          reactionmeddraversionpt: '17.0',
+          reactionmeddrapt: 'Nail toxicity',
+          reactionoutcome: '2'
+        },
+        {
+          reactionmeddraversionpt: '17.0',
+          reactionmeddrapt: 'Arthralgia',
+          reactionoutcome: '6'
+        },
+        {
+          reactionmeddraversionpt: '17.0',
+          reactionmeddrapt: 'Myalgia',
+          reactionoutcome: '2'
+        },
+        {
+          reactionmeddraversionpt: '17.0',
+          reactionmeddrapt: 'Asthenia',
+          reactionoutcome: '2'
+        },
+        {
+          reactionmeddraversionpt: '17.0',
+          reactionmeddrapt: 'Diarrhoea',
+          reactionoutcome: '1'
+        },
+        {
+          reactionmeddraversionpt: '17.0',
+          reactionmeddrapt: 'Neuropathy peripheral',
+          reactionoutcome: '3'
+        }
+      ]
+    }
+  }
+]
+
+
+Q10. How many adverse event reports were received per year?
+----------------------------------------------------------
+db.adverse_events.aggregate([
+  { $group: {
+      _id: { $substr: ["$receivedate", 0, 4] },
+      reportCount: { $sum: 1 }
+  }},
+  { $sort: { _id: 1 } }
+])
+
+OUTPUT:
+[ { _id: '2008', reportCount: 1 }, { _id: '2014', reportCount: 999 } ]
