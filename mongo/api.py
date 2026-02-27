@@ -1,3 +1,5 @@
+# Contributions: Arshia and Shireen worked on this file together, we coded all methods together
+
 from pymongo import MongoClient
 import matplotlib.pyplot as plt
 import matplotlib.patches as mpatches

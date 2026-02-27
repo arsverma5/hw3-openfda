@@ -1,3 +1,6 @@
+Contributions: Arshia and Shireen split these questions and worked on 5 questions each
+AI usage: Used AI to help us format the queries properly
+
 Q1. How many reports in the dataset are marked as "serious"?
 ----------------------------------------------------------
 db.adverse_events.countDocuments({ serious: "1" })

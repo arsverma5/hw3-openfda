@@ -1,3 +1,6 @@
+Contributions: Arshia and Shireen split these questions and created 5 questions each
+AI Usage: Used AI to brainstrom these questions
+
 Q1. How many reports in the dataset are marked as "serious"?
     (Demonstrates: basic filtering + counting)
 
